@@ -422,7 +422,30 @@
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
+.how-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.75rem;
+}
 
+.how-hero-stats {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  padding: 1rem 1.4rem;
+  background: var(--card-glass-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  width: fit-content;
+}
+
+.how-stat-unit {
+  display: flex;
+  flex-direction: column;
+}
 .how-rail-glow-beam {
   position: absolute;
   top: -60px;
