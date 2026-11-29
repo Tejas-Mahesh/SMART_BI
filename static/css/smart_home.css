@@ -614,6 +614,39 @@ body {
 .spark-fill-cyan { background: var(--color-ai-cyan); box-shadow: 0 0 6px var(--color-ai-cyan); }
 .spark-fill-purple { background: var(--color-primary-purple); box-shadow: 0 0 6px var(--color-primary-purple); }
 .spark-fill-amber { background: var(--color-accent-amber); box-shadow: 0 0 6px var(--color-accent-amber); }
+.badge-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-ai-cyan);
+  text-transform: uppercase;
+}
+
+.hero-headline {
+  font-size: clamp(2.4rem, 4.5vw, 4.2rem);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5rem;
+}
+
+.headline-block {
+  display: block;
+}
+
+.headline-gradient {
+  background: linear-gradient(135deg, #FFFFFF 20%, var(--color-electric-blue) 60%, var(--color-primary-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-description {
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--color-text-muted);
+  max-width: 540px;
+  margin-bottom: 2.25rem;
+}
 
 /* Dual Charts Pane */
 .charts-dual-row {
