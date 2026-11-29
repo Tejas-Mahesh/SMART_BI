@@ -555,6 +555,27 @@
   max-width: 720px;
   margin: 0 auto clamp(3.5rem, 6vw, 5rem);
 }
+.how-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.95rem;
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid var(--border-cyan);
+  border-radius: 9999px;
+  backdrop-filter: blur(8px);
+  margin-bottom: 1.5rem;
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
+}
+
+.how-pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--cyan);
+  animation: pulseBeacon 2.2s infinite ease-in-out;
+}
 
 .how-eyebrow {
   display: inline-block;
