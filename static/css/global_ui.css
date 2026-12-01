@@ -224,6 +224,28 @@
 /* =========================================================
    SCROLL PROGRESS
 ========================================================= */
+.loader-name {
+    margin-top: 16px;
+
+    color: white;
+
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: .05em;
+}
+
+
+.loader-content small {
+    display: block;
+
+    margin-top: 9px;
+
+    color: #61768b;
+
+    font-size: 9px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
 
 .scroll-progress {
     position: fixed;
