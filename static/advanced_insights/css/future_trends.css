@@ -700,7 +700,50 @@
     line-height: 1.65;
 }
 
+.future-trends-header::before {
+    content: "";
 
+    position: absolute;
+
+    width: 420px;
+    height: 420px;
+
+    right: -230px;
+    top: -250px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(79, 163, 255, 0.14),
+            transparent 68%
+        );
+
+    animation:
+        headerGlow 7s ease-in-out infinite;
+}
+
+
+.future-trends-header::after {
+    content: "";
+
+    position: absolute;
+
+    left: -80px;
+    bottom: -110px;
+
+    width: 260px;
+    height: 260px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(139, 92, 246, 0.07),
+            transparent 70%
+        );
 .section-number {
     display: flex;
     align-items: center;
