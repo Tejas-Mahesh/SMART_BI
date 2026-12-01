@@ -370,7 +370,37 @@
     color: var(--ft-text-soft);
 }
 
+.future-trends-message-success {
+    border:
+        1px solid rgba(66, 211, 146, 0.20);
 
+    background:
+        rgba(66, 211, 146, 0.08);
+
+    color: #9af0c8;
+}
+
+
+.future-trends-message-error {
+    border:
+        1px solid rgba(255, 91, 108, 0.20);
+
+    background:
+        rgba(255, 91, 108, 0.08);
+
+    color: #ffb0ba;
+}
+
+
+.future-trends-message-warning {
+    border:
+        1px solid rgba(245, 183, 76, 0.20);
+
+    background:
+        rgba(245, 183, 76, 0.08);
+
+    color: #f6d58c;
+}
 .future-trends-header-icon {
     position: relative;
 
