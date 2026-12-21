@@ -254,7 +254,57 @@ input {
     padding: 17px 15px;
     border-top: 1px solid var(--border);
 }
+.eyebrow {
+    color: var(--purple);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
 
+h2 {
+    margin: 7px 0;
+}
+
+p {
+    color: var(--muted);
+}
+
+select,
+input {
+    width: 100%;
+    background: #081827;
+    color: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px;
+    outline: none;
+}
+
+.dataset-panel select {
+    max-width: 380px;
+}
+
+.form-grid,
+.control-grid {
+    display: grid;
+    gap: 18px;
+}
+
+.form-grid {
+    grid-template-columns: 1fr 1fr;
+}
+
+.control-grid {
+    grid-template-columns: repeat(4, 1fr);
+    margin: 25px 0;
+}
+
+.form-group,
+.control-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
 .scenario-table small {
     display: block;
     color: var(--muted);
