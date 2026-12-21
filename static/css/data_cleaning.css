@@ -234,6 +234,25 @@
 
     font-weight: 800;
 }
+.cleaning-selector p {
+    margin: 0;
+    color: #718aa1;
+    font-size: 13px;
+}
+
+.cleaning-selector select {
+    min-width: 310px;
+
+    padding: 13px 15px;
+
+    color: #ffffff;
+    background: #081827;
+
+    border: 1px solid #29465e;
+    border-radius: 9px;
+
+    outline: none;
+}
 
 .before .comparison-icon {
     color: #ff9f43;
