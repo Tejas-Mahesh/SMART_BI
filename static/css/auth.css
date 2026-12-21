@@ -742,6 +742,47 @@
     font-size: 13px;
     line-height: 1.7;
 }
+.auth-footer {
+    margin-top: 23px;
+
+    text-align: center;
+}
+
+.auth-footer p {
+    margin: 0;
+
+    color: var(--auth-muted);
+
+    font-size: 11px;
+}
+
+.auth-footer a {
+    margin-left: 4px;
+
+    color: var(--auth-purple);
+
+    text-decoration: none;
+
+    font-weight: 800;
+}
+
+.auth-footer a:hover {
+    color: #958cff;
+}
+
+.auth-security {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    margin-top: 18px;
+
+    color: #63798e;
+
+    font-size: 9px;
+}
 
 
 /* =========================================================
