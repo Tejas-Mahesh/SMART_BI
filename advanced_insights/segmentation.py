@@ -115,6 +115,8 @@ def detect_customer_column(dataframe):
         "customer_number",
         "customer_code",
         "client_id",
+        "client_no",
+        "client_i",
         "client",
         "buyer_id",
     ]
