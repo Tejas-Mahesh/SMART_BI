@@ -5460,3 +5460,761 @@ def opportunity_detection(request):
         "advanced_insights/opportunity_detection.html",
         context,
     )
+@login_required
+def anomaly_detection(request):
+
+    # --------------------------------------------------------
+    # APPROVAL CHECK
+    # --------------------------------------------------------
+
+    if not user_is_approved(request):
+
+        return render(
+            request,
+            "accounts/access_denied.html",
+            {
+                "message": (
+                    "Your account has not been approved "
+                    "by the administrator yet."
+                )
+            }
+        )
+
+    # --------------------------------------------------------
+    # USER DATASETS
+    # --------------------------------------------------------
+
+    datasets = (
+        Dataset.objects
+        .filter(
+            owner=request.user,
+            is_active=True,
+        )
+        .order_by(
+            "-uploaded_at"
+        )
+    )
+
+    selected_dataset = None
+    selected_version = None
+
+    versions = []
+
+    dataframe = None
+
+    date_columns = []
+    numeric_columns = []
+
+    selected_date_column = ""
+    selected_metric_column = ""
+
+    selected_threshold = "2.5"
+
+    anomaly_result = None
+    latest_run = None
+
+    analysis_error = None
+
+    # ========================================================
+    # DATASET SELECTION
+    # ========================================================
+
+    dataset_id = request.GET.get(
+        "dataset"
+    )
+
+    if dataset_id:
+
+        selected_dataset = (
+            datasets
+            .filter(
+                id=dataset_id
+            )
+            .first()
+        )
+
+    elif datasets.exists():
+
+        selected_dataset = datasets.first()
+
+    # ========================================================
+    # VERSION SELECTION
+    # ========================================================
+
+    if selected_dataset:
+
+        versions = (
+            DatasetVersion.objects
+            .filter(
+                dataset=selected_dataset
+            )
+            .order_by(
+                "-version_number"
+            )
+        )
+
+        requested_version = request.GET.get(
+            "version"
+        )
+
+        # ----------------------------------------------------
+        # 1. EXPLICIT VERSION
+        # ----------------------------------------------------
+
+        if requested_version:
+
+            selected_version = (
+                versions
+                .filter(
+                    id=requested_version
+                )
+                .first()
+            )
+
+        # ----------------------------------------------------
+        # 2. CURRENT VERSION
+        # ----------------------------------------------------
+
+        if selected_version is None:
+
+            selected_version = (
+                versions
+                .filter(
+                    is_current=True
+                )
+                .first()
+            )
+
+        # ----------------------------------------------------
+        # 3. LATEST VERSION
+        # ----------------------------------------------------
+
+        if selected_version is None:
+
+            selected_version = (
+                versions.first()
+            )
+
+    # ========================================================
+    # READ SELECTED DATASET VERSION
+    # ========================================================
+
+    if selected_version:
+
+        try:
+
+            dataframe = (
+                read_dataset_version_file(
+                    selected_version
+                )
+            )
+
+            # ------------------------------------------------
+            # NORMALIZE COLUMN NAMES
+            # ------------------------------------------------
+
+            dataframe.columns = [
+                str(column).strip()
+                for column in dataframe.columns
+            ]
+
+            # ------------------------------------------------
+            # DETECT AVAILABLE COLUMNS
+            # ------------------------------------------------
+
+            date_columns = (
+                detect_date_columns(
+                    dataframe
+                )
+            )
+
+            numeric_columns = (
+                detect_numeric_columns(
+                    dataframe
+                )
+            )
+
+        except Exception as exc:
+
+            analysis_error = (
+                "Unable to load the selected dataset "
+                f"version: {exc}"
+            )
+
+    # ========================================================
+    # RESTORE GET PARAMETERS
+    # ========================================================
+
+    requested_date_column = (
+        request.GET.get(
+            "date_column",
+            ""
+        ).strip()
+    )
+
+    if (
+        requested_date_column
+        and
+        requested_date_column in date_columns
+    ):
+
+        selected_date_column = (
+            requested_date_column
+        )
+
+    elif date_columns:
+
+        selected_date_column = (
+            date_columns[0]
+        )
+
+    requested_metric_column = (
+        request.GET.get(
+            "metric_column",
+            ""
+        ).strip()
+    )
+
+    if (
+        requested_metric_column
+        and
+        requested_metric_column in numeric_columns
+    ):
+
+        selected_metric_column = (
+            requested_metric_column
+        )
+
+    elif numeric_columns:
+
+        selected_metric_column = (
+            numeric_columns[0]
+        )
+
+    requested_threshold = (
+        request.GET.get(
+            "threshold",
+            "2.5"
+        ).strip()
+    )
+
+    if requested_threshold:
+
+        selected_threshold = (
+            requested_threshold
+        )
+
+    # ========================================================
+    # POST — RUN ANOMALY DETECTION
+    # ========================================================
+
+    if request.method == "POST":
+
+        # ----------------------------------------------------
+        # DATASET VALIDATION
+        # ----------------------------------------------------
+
+        if selected_dataset is None:
+
+            messages.error(
+                request,
+                "Please select a dataset."
+            )
+
+            return redirect(
+                "advanced_insights:anomaly_detection"
+            )
+
+        # ----------------------------------------------------
+        # VERSION VALIDATION
+        # ----------------------------------------------------
+
+        if selected_version is None:
+
+            messages.error(
+                request,
+                "Please select a dataset version."
+            )
+
+            return redirect(
+                "advanced_insights:anomaly_detection"
+            )
+
+        # ----------------------------------------------------
+        # POST PARAMETERS
+        # ----------------------------------------------------
+
+        selected_date_column = (
+            request.POST.get(
+                "date_column",
+                ""
+            ).strip()
+        )
+
+        selected_metric_column = (
+            request.POST.get(
+                "metric_column",
+                ""
+            ).strip()
+        )
+
+        selected_threshold = (
+            request.POST.get(
+                "threshold",
+                "2.5"
+            ).strip()
+        )
+
+        # ----------------------------------------------------
+        # DATE COLUMN
+        # ----------------------------------------------------
+
+        if (
+            selected_date_column
+            and
+            selected_date_column not in date_columns
+        ):
+
+            messages.error(
+                request,
+                (
+                    "The selected date column is not "
+                    "available in this dataset version."
+                )
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    selected_threshold,
+                )
+            )
+
+        # ----------------------------------------------------
+        # METRIC COLUMN
+        # ----------------------------------------------------
+
+        if not selected_metric_column:
+
+            messages.error(
+                request,
+                "Please select a numeric metric."
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    selected_threshold,
+                )
+            )
+
+        if (
+            selected_metric_column
+            not in numeric_columns
+        ):
+
+            messages.error(
+                request,
+                (
+                    "The selected metric column is not "
+                    "available as a numeric column in "
+                    "this dataset version."
+                )
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    selected_threshold,
+                )
+            )
+
+        # ----------------------------------------------------
+        # THRESHOLD VALIDATION
+        # ----------------------------------------------------
+
+        try:
+
+            threshold = float(
+                selected_threshold
+            )
+
+        except (
+            TypeError,
+            ValueError,
+        ):
+
+            messages.error(
+                request,
+                "Anomaly threshold must be a valid number."
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    "2.5",
+                )
+            )
+
+        if threshold <= 0:
+
+            messages.error(
+                request,
+                "Anomaly threshold must be greater than 0."
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    "2.5",
+                )
+            )
+
+        # ----------------------------------------------------
+        # CREATE INSIGHT RUN
+        # ----------------------------------------------------
+
+        insight_run = InsightRun.objects.create(
+
+            dataset=selected_dataset,
+
+            dataset_version=selected_version,
+
+            insight_type="Anomaly Detection",
+
+            status="Running",
+
+            parameters={
+                "date_column": (
+                    selected_date_column
+                ),
+
+                "metric_column": (
+                    selected_metric_column
+                ),
+
+                "threshold": threshold,
+
+                "detection_method": (
+                    "Z-Score"
+                ),
+            },
+
+            created_by=request.user,
+        )
+
+        # ====================================================
+        # RUN ANALYSIS
+        # ====================================================
+
+        try:
+
+            result = analyze_anomalies(
+
+                dataframe=dataframe,
+
+                metric_column=(
+                    selected_metric_column
+                ),
+
+                threshold=threshold,
+
+                date_column=(
+                    selected_date_column
+                    or None
+                ),
+            )
+
+            # ------------------------------------------------
+            # SAVE ANOMALY RESULT
+            # ------------------------------------------------
+
+            AnomalyResult.objects.create(
+
+                insight_run=insight_run,
+
+                date_column=result[
+                    "date_column"
+                ],
+
+                metric_column=result[
+                    "metric_column"
+                ],
+
+                detection_method=result[
+                    "detection_method"
+                ],
+
+                threshold=result[
+                    "threshold"
+                ],
+
+                total_records=result[
+                    "total_records"
+                ],
+
+                normal_records=result[
+                    "normal_records"
+                ],
+
+                anomaly_count=result[
+                    "anomaly_count"
+                ],
+
+                anomaly_percentage=result[
+                    "anomaly_percentage"
+                ],
+
+                average_value=result[
+                    "average_value"
+                ],
+
+                standard_deviation=result[
+                    "standard_deviation"
+                ],
+
+                minimum_value=result[
+                    "minimum_value"
+                ],
+
+                maximum_value=result[
+                    "maximum_value"
+                ],
+
+                highest_anomaly_value=result[
+                    "highest_anomaly_value"
+                ],
+
+                lowest_anomaly_value=result[
+                    "lowest_anomaly_value"
+                ],
+
+                summary=result[
+                    "summary"
+                ],
+
+                chart_data=result[
+                    "chart_data"
+                ],
+
+                anomaly_data=result[
+                    "anomaly_data"
+                ],
+            )
+
+            # ------------------------------------------------
+            # COMPLETE RUN
+            # ------------------------------------------------
+
+            insight_run.status = (
+                "Completed"
+            )
+
+            insight_run.completed_at = (
+                timezone.now()
+            )
+
+            insight_run.save(
+                update_fields=[
+                    "status",
+                    "completed_at",
+                ]
+            )
+
+            messages.success(
+                request,
+                (
+                    "Anomaly Detection analysis "
+                    "completed successfully."
+                )
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    threshold,
+                )
+            )
+
+        except Exception as exc:
+
+            # ------------------------------------------------
+            # FAILED RUN
+            # ------------------------------------------------
+
+            insight_run.status = (
+                "Failed"
+            )
+
+            insight_run.error_message = str(
+                exc
+            )
+
+            insight_run.completed_at = (
+                timezone.now()
+            )
+
+            insight_run.save(
+                update_fields=[
+                    "status",
+                    "error_message",
+                    "completed_at",
+                ]
+            )
+
+            messages.error(
+                request,
+                (
+                    "Anomaly Detection could not "
+                    f"be completed: {exc}"
+                )
+            )
+
+            return redirect(
+                _anomaly_detection_url(
+                    selected_dataset,
+                    selected_version,
+                    selected_date_column,
+                    selected_metric_column,
+                    selected_threshold,
+                )
+            )
+
+    # ========================================================
+    # LATEST COMPLETED ANOMALY RESULT
+    # ========================================================
+
+    if (
+        selected_dataset
+        and
+        selected_version
+    ):
+
+        latest_run = (
+            InsightRun.objects
+            .filter(
+                created_by=request.user,
+
+                dataset=selected_dataset,
+
+                dataset_version=selected_version,
+
+                insight_type="Anomaly Detection",
+
+                status="Completed",
+            )
+            .select_related(
+                "anomaly_result",
+                "dataset_version",
+            )
+            .order_by(
+                "-started_at"
+            )
+            .first()
+        )
+
+        if latest_run:
+
+            anomaly_result = (
+                getattr(
+                    latest_run,
+                    "anomaly_result",
+                    None
+                )
+            )
+
+    # ========================================================
+    # VERSION DISPLAY
+    # ========================================================
+
+    version_label = None
+
+    if selected_version:
+
+        version_label = (
+            f"Version "
+            f"{selected_version.version_number}"
+        )
+
+        if selected_version.version_type:
+
+            version_label += (
+                " • "
+                f"{selected_version.version_type}"
+            )
+
+    # ========================================================
+    # RENDER
+    # ========================================================
+
+    return render(
+        request,
+        "advanced_insights/anomaly_detection.html",
+        {
+            "datasets": datasets,
+
+            "selected_dataset": (
+                selected_dataset
+            ),
+
+            "selected_version": (
+                selected_version
+            ),
+
+            "versions": versions,
+
+            "date_columns": (
+                date_columns
+            ),
+
+            "numeric_columns": (
+                numeric_columns
+            ),
+
+            "selected_date_column": (
+                selected_date_column
+            ),
+
+            "selected_metric_column": (
+                selected_metric_column
+            ),
+
+            "selected_threshold": (
+                selected_threshold
+            ),
+
+            "anomaly_result": (
+                anomaly_result
+            ),
+
+            "latest_run": (
+                latest_run
+            ),
+
+            "version_label": (
+                version_label
+            ),
+
+            "analysis_error": (
+                analysis_error
+            ),
+        }
+    )
